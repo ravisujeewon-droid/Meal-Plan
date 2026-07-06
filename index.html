@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0D6E5A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Family Meals">
+<meta name="description" content="Meal planner for Ravi, Jayshree and Rysha — Mauritius">
+<title>Family Meals</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#0D6E5A}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
+#APP{position:fixed;inset:0;display:flex;flex-direction:column;background:#F0F4F2;overflow:hidden}
+.hdr{flex-shrink:0;color:#fff;padding:0 16px 14px}
+.hdr-pad{padding-top:calc(14px + env(safe-area-inset-top,14px))}
+.screen{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+.screen::-webkit-scrollbar{display:none}
+.tbar{flex-shrink:0;background:#fff;border-top:1px solid #E0E0E0;display:flex;padding-bottom:env(safe-area-inset-bottom,0px)}
+.tbtn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;border:none;background:none;cursor:pointer;padding:10px 0 8px;color:#999;font-size:10px;min-height:56px}
+.tbtn.on{color:#0D6E5A}
+.tbtn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.card{background:#fff;border-radius:12px;padding:12px 14px;margin:0 14px 10px}
+.pill-row{display:flex;gap:6px;overflow-x:auto;padding:0 0 6px;scrollbar-width:none}
+.pill-row::-webkit-scrollbar{display:none}
+.dpill{padding:7px 15px;border-radius:20px;border:none;cursor:pointer;font-size:12px;font-weight:500;white-space:nowrap;flex-shrink:0}
+.meal-icon{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.fresh-tag{display:inline-block;background:#E8F5E9;color:#2A6132;font-size:10px;font-weight:500;padding:2px 6px;border-radius:6px;margin-left:4px}
+.note-box{background:#F8F8F8;border-radius:8px;padding:6px 9px;margin-top:6px}
+.ing-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 14px 2px}
+.ibtn{padding:9px 10px;border-radius:10px;border:1.5px solid #E0E0E0;background:#fff;cursor:pointer;display:flex;justify-content:space-between;align-items:center;transition:background .1s,border-color .1s;min-height:44px}
+.ibtn.y{border-color:#C8E6C9;background:#F1F8F1}
+.ibtn.n{border-color:#FFCDD2;background:#FFF5F5}
+.ibtn span:first-child{font-size:12px;color:#333;text-align:left}
+.ybdg{background:#C8E6C9;color:#1B5E20;padding:2px 7px;border-radius:7px;font-size:11px;font-weight:600}
+.nbdg{background:#FFCDD2;color:#B71C1C;padding:2px 7px;border-radius:7px;font-size:11px;font-weight:600}
+.wkrow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 14px;margin-bottom:12px}
+.wbtn{padding:11px 0;border-radius:10px;border:1.5px solid #E0E0E0;background:#fff;cursor:pointer;font-size:15px;font-weight:500;color:#555;text-align:center}
+.wbtn.on{border-color:#0D6E5A;background:#E1F5EE;color:#0D6E5A}
+.chdr{font-size:11px;color:#888;font-weight:500;letter-spacing:.5px;text-transform:uppercase;padding:10px 14px 5px}
+.gitem{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:.5px solid #F0F0F0;cursor:pointer;min-height:44px}
+.gitem:last-child{border-bottom:none}
+.cbox{width:22px;height:22px;border-radius:5px;border:1.5px solid #CCC;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.cbox.on{background:#2A6132;border-color:#2A6132}
+.cbox.on::after{content:'';width:6px;height:10px;border:2px solid #fff;border-top:none;border-left:none;transform:rotate(45deg) translate(-1px,-2px);display:block}
+.pbar-bg{height:5px;background:rgba(255,255,255,.25);border-radius:3px;margin-top:8px}
+.pbar-fill{height:100%;background:#fff;border-radius:3px;transition:width .4s}
+.photo-circle{width:54px;height:54px;border-radius:50%;border:2.5px solid rgba(255,255,255,.65);overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.2);flex-shrink:0}
+.photo-circle img{width:100%;height:100%;object-fit:cover}
+.sitem{padding:10px 0;border-bottom:.5px solid #F0F0F0}
+.sitem:last-child{border-bottom:none}
+.stag{font-size:11px;padding:2px 7px;border-radius:7px;display:inline-block;margin:2px 3px 2px 0}
+</style>
+</head>
+<body>
+<div id="APP">
+  <input type="file" id="pi" accept="image/*" style="display:none">
+  <div id="sc" class="screen"></div>
+  <nav class="tbar" id="tb"></nav>
+</div>
+<script>
+const T={
+WKBF:{w:{1:{k:['oats','gyog'],m:"Overnight oats + Greek yoghurt + banana + walnuts + honey"},2:{k:['oats','milk'],m:"Overnight oats + milk + guava/papaya + chia + cinnamon"},3:{k:['oats','gyog'],m:"Overnight oats + Greek yoghurt + mango + almonds + flaxseed"},4:{k:['oats','milk'],m:"Overnight oats + milk + apple + almond butter + cinnamon"}},fb:{k:['oats'],m:"Overnight oats + water + banana + peanut butter"},uf:"Plain yoghurt + banana + any seeds",aw:"80g oats · liquid · 80g fruit · 1 tbsp topping",rf:"FRESH: Cooked oats + mashed banana + yoghurt",rw:"30g oats · ½ banana · 2 tbsp yoghurt",fresh:true},
+MNV:{w:{1:{k:['almonds','apple'],m:"Almonds + walnuts + apple + ginger tea"},2:{k:['yog','guava'],m:"Plain yoghurt + guava + mixed seeds"},3:{k:['almonds'],m:"Walnuts + banana + chamomile tea"},4:{k:['yog'],m:"Yoghurt + papaya + honey + ginger tea"}},fb:{k:['almonds'],m:"Handful almonds + herbal tea"},uf:"Fresh fruit + herbal tea",aw:"25g nuts / 150g yoghurt · 80g fruit",rf:"Soft fruit + small cheese cube",rw:"80g fruit · 15g cheese",fresh:false},
+MNNV:{w:{1:{k:['eggs'],m:"Soft-boiled eggs (2) + apple + ginger tea"},2:{k:['almonds','apple'],m:"Mixed nuts + apple + herbal tea"},3:{k:['yog'],m:"Yoghurt + banana + mixed seeds"},4:{k:['eggs'],m:"Boiled egg (1) + guava + herbal tea"}},fb:{k:['almonds'],m:"Handful almonds + herbal tea"},uf:"Fresh fruit + herbal tea",aw:"2 eggs / 25g nuts · 1 fruit",rf:"Soft banana + 50g full-fat yoghurt",rw:"½ banana · 50g yoghurt",fresh:false},
+EVV:{w:{1:{k:['avocado','bread'],m:"Avocado toast + herbal tea"},2:{k:['bread','cheese'],m:"Cheese on toast + herbal tea"},3:{k:['pb','bread'],m:"Toast + peanut butter + banana"},4:{k:['yog','walnuts'],m:"Yoghurt + walnuts + honey + guava"}},fb:{k:['bread'],m:"Bread + any spread + herbal tea"},uf:"Fresh fruit + herbal tea",aw:"2 slices / 180g yoghurt · topping",rf:"Bread fingers + thin spread + fruit",rw:"1 slice · spread · 60g fruit",fresh:false},
+EVNV:{w:{1:{k:['tuna','bread'],m:"Tuna on toast + cucumber + herbal tea"},2:{k:['avocado','bread'],m:"Avocado toast + herbal tea"},3:{k:['eggs','bread'],m:"Soft-boiled egg on toast + herbal tea"},4:{k:['pb','bread'],m:"Toast + peanut butter + banana"}},fb:{k:['bread','cheese'],m:"Cheese on toast + herbal tea"},uf:"Yoghurt + banana + herbal tea",aw:"2 slices · topping",rf:"Soft bread + topping + fruit",rw:"1 slice · topping · 60g fruit",fresh:false},
+MON_L:{w:{1:{k:['rice','chickpeas'],m:"Brown rice + chana masala (cumin, turmeric) + steamed veg"},2:{k:['rice','lentils'],m:"Brown rice + mild cumin dal + steamed greens"},3:{k:['pasta','chickpeas'],m:"Pasta + cumin chickpeas + olive oil + steamed veg"},4:{k:['bread','lentils'],m:"Thick lentil soup + whole wheat roll + salad"}},fb:{k:['lentils'],m:"Boiled dal + any grain + steamed veg"},uf:"Steamed veg + olive oil + any grain",aw:"150g grain · 200g protein · 150g veg",rf:"Fork-mash chickpeas/dal + rice. No salt.",rw:"80g rice · 60g protein · 50g veg",fresh:false},
+MON_D:{w:{1:{k:['lentils','spinach'],m:"Roti + mild cumin dal + steamed spinach + raita"},2:{k:['rice','chickpeas'],m:"Brown rice + cumin chickpeas + steamed spinach"},3:{k:['rice','tofu'],m:"Brown rice + pan-fried tofu (cumin, turmeric) + broccoli"},4:{k:['lentils','broc'],m:"Roti + cumin dal + steamed broccoli + raita"}},fb:{k:['lentils'],m:"Plain dal + grain + steamed veg"},uf:"Any grain + steamed veg + olive oil",aw:"2 roti / 150g rice · 200g dal · 150g veg",rf:"Soft roti + fork-mash dal + spinach. No salt.",rw:"½ roti · 60g dal · 40g spinach",fresh:false},
+TUE_L:{w:{1:{k:['lentils','bread'],m:"Thick lentil soup + whole wheat roll + green salad"},2:{k:['pasta','chickpeas'],m:"Pasta + cumin chickpeas + steamed veg + olive oil"},3:{k:['rice','paneer'],m:"Brown rice + cumin paneer + mixed steamed veg"},4:{k:['rice','lentils'],m:"Brown rice + cumin dal + steamed greens"}},fb:{k:['lentils'],m:"Boiled dal + any grain + steamed veg"},uf:"Any grain + steamed veg",aw:"300ml soup / 150g grain · protein",rf:"Same food fork-mashed. No salt.",rw:"150ml soup / 80g grain · 50g protein",fresh:false},
+TUE_D:{w:{1:{k:['lentils','spinach'],m:"Roti + cumin dal + palak (steamed spinach) + raita"},2:{k:['rice','tofu'],m:"Brown rice + pan-fried tofu + steamed broccoli"},3:{k:['pasta','chickpeas'],m:"Pasta + cumin chickpeas + steamed greens"},4:{k:['rice','lentils'],m:"Brown rice + cumin-ginger dal + steamed veg"}},fb:{k:['lentils'],m:"Plain dal + grain + steamed veg"},uf:"Any grain + steamed veg with cumin",aw:"150g grain · 180g protein · 150g veg",rf:"Fork-mash tofu/dal + rice/roti. No salt.",rw:"80g grain · 60g protein · 50g veg",fresh:false},
+WED_L:{w:{1:{k:['chicken','rice'],m:"Grilled chicken + brown rice + steamed veg (cumin, turmeric)"},2:{k:['fish','rice'],m:"Steamed fish + brown rice + steamed greens"},3:{k:['tuna','pasta'],m:"Tuna + whole wheat pasta + steamed veg + olive oil"},4:{k:['eggs','rice'],m:"Baked egg + brown rice + steamed veg (mild cumin)"}},fb:{k:['lentils','rice'],m:"Mild dal + brown rice + steamed veg"},uf:"Any grain + steamed veg with cumin",aw:"180g protein · 150g grain · 150g veg",rf:"Shred chicken/flake fish + rice. No salt.",rw:"60g protein · 80g rice · 50g veg",fresh:false},
+WED_D:{w:{1:{k:['fish','rice','lentils'],m:"Baked fish + brown rice + mild dal + steamed spinach"},2:{k:['chicken','lentils'],m:"Grilled chicken + roti + mild cumin dal + steamed greens"},3:{k:['fish','sweetp'],m:"Grilled fish + baked sweet potato + steamed broccoli"},4:{k:['chicken','rice'],m:"Grilled chicken + brown rice + steamed veg"}},fb:{k:['lentils','rice'],m:"Mild dal + brown rice + steamed veg"},uf:"Any grain + steamed veg with olive oil",aw:"200g protein · 150g grain · 150g sides",rf:"Flaked fish / shredded chicken + rice.",rw:"70g protein · 80g rice · 50g veg",fresh:false},
+THU_L:{w:{1:{k:['fish','rice'],m:"Steamed fish + brown rice + steamed green beans"},2:{k:['tuna','pasta'],m:"Tuna + whole wheat pasta + steamed veg + olive oil"},3:{k:['chicken','rice'],m:"Grilled chicken + brown rice + steamed veg"},4:{k:['eggs','rice'],m:"Eggs + brown rice bowl + steamed veg (mild cumin)"}},fb:{k:['lentils','bread'],m:"Lentil soup + whole wheat roll"},uf:"Any grain + steamed veg",aw:"180g protein · 150g grain · 150g veg",rf:"Flaked fish / tuna + rice. Fork-mash.",rw:"70g protein · 80g rice · 50g veg",fresh:false},
+THU_D:{w:{1:{k:['fish','sweetp','broc'],m:"Grilled fish + baked sweet potato + steamed broccoli"},2:{k:['chicken','lentils'],m:"Grilled chicken + roti + mild cumin dal"},3:{k:['fish','rice'],m:"Grilled fish + brown rice + steamed veg"},4:{k:['chicken','rice'],m:"Grilled chicken + brown rice + steamed veg"}},fb:{k:['lentils','rice'],m:"Mild dal + brown rice + steamed veg"},uf:"Any grain + steamed veg with cumin",aw:"200g protein · 150g starch · 150g veg",rf:"Fork-mash fish with sweet potato + veg.",rw:"70g protein · 80g starch · 50g veg",fresh:false},
+FRI_L:{w:{1:{k:['tuna','pasta'],m:"Tuna pasta + steamed veg + olive oil"},2:{k:['chicken','rice'],m:"Grilled chicken + brown rice + steamed veg"},3:{k:['fish','rice'],m:"Steamed fish + brown rice + steamed spinach"},4:{k:['eggs','rice'],m:"Egg + rice bowl + steamed veg (cumin, turmeric)"}},fb:{k:['lentils','bread'],m:"Lentil soup + whole wheat roll"},uf:"Any grain + steamed veg",aw:"150g protein · 150g grain · 150g veg",rf:"Fork-mash pasta/rice + protein. No salt.",rw:"80g grain · 60g protein · 50g veg",fresh:false},
+FRI_D:{w:{1:{k:['chicken','rice'],m:"Grilled chicken + brown rice + mild cumin veg"},2:{k:['fish','lentils'],m:"Grilled fish + roti + mild cumin dal"},3:{k:['fish','sweetp'],m:"Baked fish + sweet potato + steamed broccoli"},4:{k:['chicken','lentils'],m:"Grilled chicken + roti + cumin dal + steamed veg"}},fb:{k:['lentils','rice'],m:"Mild dal + brown rice + steamed veg"},uf:"Any grain + steamed veg",aw:"180g protein · 150g grain · 150g sides",rf:"Fork-mash chicken/fish with roti or rice.",rw:"70g protein · 80g grain · 50g veg",fresh:false},
+SAT_BF:{w:{1:{k:['eggs','bread'],m:"Poached eggs (2) + whole wheat toast + avocado — FRESH COOK"},2:{k:['eggs'],m:"Cumin omelette (2 eggs, spinach) + toast — FRESH COOK"},3:{k:['eggs','bread'],m:"Baked eggs (2) + toast + steamed greens — FRESH COOK"},4:{k:['eggs','avocado'],m:"Scrambled eggs (2) + avocado toast — FRESH COOK"}},fb:{k:['oats','gyog'],m:"Overnight oats + Greek yoghurt + banana + seeds"},uf:"Plain yoghurt + banana + seeds",aw:"2 eggs · 2 slices toast · side",rf:"FRESH: Scrambled egg (1) + toast fingers + fruit",rw:"1 egg · 1 slice · 60g fruit",fresh:true},
+SAT_SNACK:{w:{1:{k:['papaya'],m:"Fresh coconut water + papaya"},2:{k:['guava'],m:"Mixed nuts + guava + herbal tea"},3:{k:['mango'],m:"Fresh coconut water + mango"},4:{k:['apple'],m:"Mixed nuts + apple + herbal tea"}},fb:{k:['banana'],m:"Banana + herbal tea"},uf:"Any fresh fruit + herbal tea",aw:"300ml coconut water / 25g nuts · 100g fruit",rf:"Fresh fruit mix — banana, papaya, mango",rw:"100g mixed fruit",fresh:false},
+SAT_L:{w:{1:{k:['fish','rice'],m:"Grilled fish (carite) + brown rice + steamed greens"},2:{k:['chicken','rice'],m:"Grilled chicken + brown rice + stir-steamed veg"},3:{k:['fish','quinoa'],m:"Grilled fish + quinoa + steamed greens + olive oil"},4:{k:['tuna','rice'],m:"Tuna rice bowl + steamed veg"}},fb:{k:['lentils','rice'],m:"Mild dal + brown rice + steamed veg"},uf:"Any grain + steamed veg",aw:"220g protein · 150g grain · 150g greens",rf:"Flaked fish / shredded chicken + soft rice",rw:"70g protein · 80g rice · 50g veg",fresh:false},
+SAT_D:{w:{1:{k:['chicken','lentils'],m:"Grilled chicken + roti + mild cumin dal + steamed greens"},2:{k:['fish','rice'],m:"Grilled fish + brown rice + steamed veg"},3:{k:['chicken','rice'],m:"Mild chicken stir-bake + brown rice + steamed veg"},4:{k:['fish','lentils'],m:"Grilled fish + roti + mild cumin dal"}},fb:{k:['lentils','rice'],m:"Mild dal + brown rice + steamed veg"},uf:"Any grain + steamed veg with cumin",aw:"200g protein · 2 roti / 150g rice · 150g sides",rf:"Fork-mash chicken/fish with roti or rice.",rw:"70g protein · 80g grain · 50g veg",fresh:false},
+SUN_BF:{w:{1:{k:['eggs','bread'],m:"Baked omelette (2 eggs, cumin, spinach) + toast — FRESH COOK"},2:{k:['eggs'],m:"Scrambled eggs + toast + fresh fruit — FRESH COOK"},3:{k:['eggs','avocado'],m:"Baked eggs (2) + avocado on toast — FRESH COOK"},4:{k:['eggs','spinach'],m:"Spinach omelette (2 eggs) + toast — FRESH COOK"}},fb:{k:['oats','milk'],m:"Overnight oats + milk + banana"},uf:"Plain yoghurt + banana + seeds",aw:"2–3 eggs · 2 slices toast",rf:"FRESH: Scrambled egg + toast fingers + banana",rw:"1 egg · 1 slice · ½ banana",fresh:true},
+SUN_SNACK:{w:{1:{k:['apple'],m:"Mixed nuts + apple + herbal tea"},2:{k:['papaya'],m:"Fresh coconut water + papaya"},3:{k:['banana'],m:"Walnuts + banana + ginger tea"},4:{k:['guava'],m:"Mixed nuts + guava + herbal tea"}},fb:{k:['banana'],m:"Banana + herbal tea"},uf:"Any fresh fruit + herbal tea",aw:"25g nuts · 1 fruit",rf:"Soft fruit + 50g full-fat yoghurt",rw:"100g fruit · 50g yoghurt",fresh:false},
+SUN_L:{w:{1:{k:['fish','rice','lentils'],m:"Baked fish + brown rice + mild cumin dal + steamed greens"},2:{k:['chicken','rice','lentils'],m:"Grilled chicken + brown rice + mild dal + steamed veg"},3:{k:['fish','rice'],m:"Baked fish + brown rice + steamed veg + raita"},4:{k:['lentils','rice'],m:"Brown rice + cumin dal + steamed greens + raita"}},fb:{k:['lentils'],m:"Cumin dal + any grain + steamed veg"},uf:"Dal + steamed veg — Sunday batch day",aw:"150g rice · 180g protein · 150g sides",rf:"Fork-mash the same meal. No salt.",rw:"80g rice · 60g protein · 50g veg",fresh:false},
+SUN_D:{w:{1:{k:['lentils','spinach'],m:"Stuffed roti + mild cumin dal + steamed spinach + raita"},2:{k:['chicken','lentils'],m:"Brown rice + grilled chicken + mild dal + steamed veg"},3:{k:['fish','rice','lentils'],m:"Brown rice + grilled fish + mild dal + steamed veg"},4:{k:['lentils','rice'],m:"Brown rice + cumin-ginger dal + steamed greens + raita"}},fb:{k:['lentils'],m:"Plain dal + any grain + steamed veg"},uf:"Cumin dal + steamed veg — batch cook day",aw:"2–3 roti / 150g rice · 200g dal · 150g sides",rf:"Soft roti + fork-mash dal + mashed spinach.",rw:"½–1 roti · 60g dal · 40g spinach",fresh:false},
+};
+const WD=[
+{d:'Monday',t:'VEG',s:[{n:'Breakfast',tm:'7:00',tp:T.WKBF},{n:'Morning snack',tm:'10:00',tp:T.MNV},{n:'Lunch',tm:'12:30',tp:T.MON_L},{n:'Evening snack',tm:'16:30',tp:T.EVV},{n:'Dinner',tm:'19:00',tp:T.MON_D}]},
+{d:'Tuesday',t:'VEG',s:[{n:'Breakfast',tm:'7:00',tp:T.WKBF},{n:'Morning snack',tm:'10:00',tp:T.MNV},{n:'Lunch',tm:'12:30',tp:T.TUE_L},{n:'Evening snack',tm:'16:30',tp:T.EVV},{n:'Dinner',tm:'19:00',tp:T.TUE_D}]},
+{d:'Wednesday',t:'NON-VEG',s:[{n:'Breakfast',tm:'7:00',tp:T.WKBF},{n:'Morning snack',tm:'10:00',tp:T.MNNV},{n:'Lunch',tm:'12:30',tp:T.WED_L},{n:'Evening snack',tm:'16:30',tp:T.EVNV},{n:'Dinner',tm:'19:00',tp:T.WED_D}]},
+{d:'Thursday',t:'NON-VEG',s:[{n:'Breakfast',tm:'7:00',tp:T.WKBF},{n:'Morning snack',tm:'10:00',tp:T.MNNV},{n:'Lunch',tm:'12:30',tp:T.THU_L},{n:'Evening snack',tm:'16:30',tp:T.EVNV},{n:'Dinner',tm:'19:00',tp:T.THU_D}]},
+{d:'Friday',t:'NON-VEG',s:[{n:'Breakfast',tm:'7:00',tp:T.WKBF},{n:'Morning snack',tm:'10:00',tp:T.MNNV},{n:'Lunch',tm:'12:30',tp:T.FRI_L},{n:'Evening snack',tm:'16:30',tp:T.EVNV},{n:'Dinner',tm:'19:00',tp:T.FRI_D}]},
+{d:'Saturday',t:'NON-VEG',s:[{n:'Breakfast',tm:'8:00',tp:T.SAT_BF},{n:'Morning snack',tm:'10:30',tp:T.SAT_SNACK},{n:'Lunch',tm:'13:00',tp:T.SAT_L},{n:'Evening snack',tm:'16:30',tp:T.EVNV},{n:'Dinner',tm:'19:00',tp:T.SAT_D}]},
+{d:'Sunday',t:'NON-VEG',s:[{n:'Breakfast',tm:'7:00',tp:T.SUN_BF},{n:'Morning snack',tm:'10:30',tp:T.SUN_SNACK},{n:'Lunch',tm:'13:00',tp:T.SUN_L},{n:'Evening snack',tm:'16:30',tp:T.EVNV},{n:'Dinner',tm:'19:00',tp:T.SUN_D}]},
+];
+const IC=[
+{c:'Grains',i:[{k:'oats',l:'Rolled oats'},{k:'rice',l:'Brown rice'},{k:'bread',l:'WW bread'},{k:'pasta',l:'WW pasta'},{k:'quinoa',l:'Quinoa'}]},
+{c:'Dairy',i:[{k:'milk',l:'Low-fat milk'},{k:'gyog',l:'Greek yoghurt'},{k:'yog',l:'Plain yoghurt'},{k:'fyog',l:'Baby yoghurt (full-fat)'},{k:'cheese',l:'Cheese'}]},
+{c:'Protein — non-veg (Wed–Sun)',i:[{k:'chicken',l:'Chicken breast'},{k:'fish',l:'Local fish'},{k:'tuna',l:'Tuna (canned)'},{k:'eggs',l:'Eggs'}]},
+{c:'Protein — veg',i:[{k:'chickpeas',l:'Chickpeas'},{k:'lentils',l:'Lentils / dal'},{k:'tofu',l:'Tofu'},{k:'paneer',l:'Paneer'}]},
+{c:'Vegetables',i:[{k:'spinach',l:'Spinach / brede'},{k:'broc',l:'Broccoli / beans'},{k:'sweetp',l:'Sweet potato'},{k:'carrot',l:'Carrot'},{k:'cumber',l:'Cucumber'}]},
+{c:'Fruits',i:[{k:'banana',l:'Banana'},{k:'papaya',l:'Papaya'},{k:'guava',l:'Guava'},{k:'mango',l:'Mango'},{k:'apple',l:'Apple'}]},
+{c:'Seeds & nuts',i:[{k:'chia',l:'Chia seeds'},{k:'flax',l:'Flaxseed (ground)'},{k:'almonds',l:'Almonds'},{k:'walnuts',l:'Walnuts'}]},
+{c:'Healthy fats',i:[{k:'avocado',l:'Avocado'},{k:'pb',l:'Peanut butter'},{k:'ab',l:'Almond butter'}]},
+];
+const GR=[
+{c:'Grains',i:[{n:'Rolled oats',q:'1 kg'},{n:'Brown rice',q:'2 kg'},{n:'Whole wheat bread',q:'Daily'},{n:'Whole wheat pasta',q:'500g'},{n:'WW flour (roti)',q:'1 kg'}]},
+{c:'Dairy',i:[{n:'Low-fat milk',q:'3–4 L'},{n:'Greek yoghurt',q:'500g'},{n:'Plain low-fat yoghurt',q:'500g'},{n:'Full-fat yoghurt (baby)',q:'500g'},{n:'Cheese',q:'200g'}]},
+{c:'Protein — non-veg',i:[{n:'Chicken breast',q:'1.2 kg'},{n:'Local fish (carite)',q:'800g'},{n:'Tuna (canned, water)',q:'4–5 cans'},{n:'Eggs',q:'18–24'}]},
+{c:'Protein — veg',i:[{n:'Chickpeas',q:'500g dry'},{n:'Lentils / dal',q:'1 kg'},{n:'Tofu',q:'200g'}]},
+{c:'Vegetables',i:[{n:'Spinach / brede',q:'400g'},{n:'Broccoli / beans',q:'400g'},{n:'Sweet potato',q:'500g'},{n:'Carrot',q:'500g'},{n:'Cucumber',q:'4–5'},{n:'Tomatoes',q:'1 kg'},{n:'Onions + garlic + ginger',q:'1 kg + 200g'}]},
+{c:'Fruits',i:[{n:'Banana',q:'2 bunches'},{n:'Papaya',q:'2 medium'},{n:'Guava',q:'500g'},{n:'Mango (seasonal)',q:'4–5'},{n:'Apple',q:'6–8'}]},
+{c:'Seeds, nuts & fats',i:[{n:'Almonds',q:'200g'},{n:'Walnuts',q:'200g'},{n:'Chia seeds',q:'200g'},{n:'Flaxseed (ground)',q:'200g'},{n:'Avocado',q:'4–6'},{n:'Natural peanut butter',q:'1 jar'},{n:'Olive oil',q:'500ml'}]},
+{c:'Teas & drinks',i:[{n:'Chamomile tea',q:'1 box'},{n:'Ginger tea',q:'1 box'},{n:'Aloe vera juice',q:'1 bottle'},{n:'Coconut water',q:'Weekly'}]},
+];
+const SP=[
+{p:'Ravi',col:'#0D6E5A',bg:'#E1F5EE',items:[{n:'Omega-3 (EPA+DHA)',d:'2000–3000mg',t:'With main meal',w:'Fish oil softgel'},{n:'Vitamin D3',d:'2000 IU',t:'Morning with food',w:'Softgel (D3 not D2)'},{n:'Magnesium',d:'400mg',t:'Bedtime',w:'Glycinate or citrate'},{n:'CoQ10',d:'100mg',t:'With breakfast',w:'Ubiquinol'},{n:'Vitamin B12',d:'500mcg',t:'Morning',w:'Methylcobalamin sublingual'},{n:'Zinc',d:'15mg',t:'With food',w:'Picolinate'},{n:'Plant sterols',d:'2g/day',t:'With meals',w:'Benecol yoghurt'}]},
+{p:'Jayshree',col:'#5E1A4A',bg:'#FAD9E8',items:[{n:'Myo-Inositol (B8)',d:'4000mg',t:'2g AM + 2g PM',w:'Powder in water'},{n:'Vitamin D3',d:'2000 IU',t:'Morning with food',w:'Softgel'},{n:'Omega-3',d:'1000–2000mg',t:'With main meal',w:'Fish oil'},{n:'Magnesium',d:'300mg',t:'Bedtime',w:'Glycinate only'},{n:'Folate',d:'400mcg',t:'Morning',w:'Methylfolate'},{n:'Vitamin B12',d:'500mcg',t:'Morning',w:'Sublingual'},{n:'Zinc',d:'25mg',t:'With food',w:'Picolinate'},{n:'Iron',d:'18mg',t:'With Vit C',w:'Ferrous bisglycinate'},{n:'Probiotics',d:'Per brand',t:'Morning',w:'Lactobacillus'},{n:'Ground flaxseed',d:'1 tbsp daily',t:'In morning oats',w:'Food — not supplement'}]},
+{p:'Rysha',col:'#2A6132',bg:'#D5EDD5',items:[{n:'Vitamin D3 drops',d:'400 IU',t:'With food',w:'Infant liquid drops'},{n:'DHA (omega-3)',d:'100–200mg',t:'With food',w:'Algae-based drops'},{n:'Probiotics (infant)',d:'Per brand',t:'With meal',w:'L. reuteri drops'},{n:'Vitamin C',d:'15–25mg',t:'With food',w:'Drops or fruit'}]},
+];
+const ICONS={Breakfast:'&#9728;',Lunch:'&#9728;',Dinner:'&#127769;','Morning snack':'&#127822;','Evening snack':'&#129382;'};
+function gm(tp,ing,week){const w=tp.w[week];if(w&&w.k.every(k=>ing[k]==='Y'))return w.m;if(tp.fb.k.every(k=>ing[k]==='Y'))return tp.fb.m;return tp.uf;}
+function dn(){return['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][new Date().getDay()];}
+const di={};IC.forEach(c=>c.i.forEach(i=>{di[i.k]='Y';}));
+let S={tab:'home',week:1,ing:{...di},day:dn(),photo:null,chk:{}};
+const ls={g:k=>{try{return JSON.parse(localStorage.getItem('fm_'+k));}catch(e){return null;}},s:(k,v)=>{try{localStorage.setItem('fm_'+k,JSON.stringify(v));}catch(e){}}};
+function render(){buildTabs();const sc=document.getElementById('sc');sc.innerHTML='';({home:rHome,plan:rPlan,ingr:rIngr,shop:rShop,info:rInfo})[S.tab](sc);}
+function icon(n,s=22,c='currentColor'){return`<svg width="${s}" height="${s}" viewBox="0 0 24 24" stroke="${c}" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${n}</svg>`;}
+const ISVG={home:icon('<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>'),plan:icon('<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>'),ingr:icon('<path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/>'),shop:icon('<circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>'),info:icon('<path d="M18 2H6a2 2 0 0 0-2 2v16l4-2 4 2 4-2 4 2V4a2 2 0 0 0-2-2z"/><line x1="12" y1="7" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>')};
+function buildTabs(){const tbs=[{id:'home',l:'Today'},{id:'plan',l:'Plan'},{id:'ingr',l:'Stock'},{id:'shop',l:'Shop'},{id:'info',l:'Vitamins'}];document.getElementById('tb').innerHTML=tbs.map(t=>`<button class="tbtn ${S.tab===t.id?'on':''}" onclick="st('${t.id}')">${ISVG[t.id]}<span>${t.l}</span></button>`).join('');}
+function rHome(sc){
+  const dd=WD.find(d=>d.d===S.day)||WD[0],veg=dd.t==='VEG',hc=veg?'#0D6E5A':'#8B3A1A';
+  const h=el('div','hdr hdr-pad');h.style.background=hc;
+  h.innerHTML=`<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+    <div class="photo-circle" id="pt">${S.photo?`<img src="${S.photo}" alt="Family">`:'<span style="font-size:28px">&#128106;</span>'}</div>
+    <div style="flex:1"><div style="font-size:15px;font-weight:500">Ravi, Jayshree & Rysha</div><div style="font-size:11px;opacity:.75">Mauritius &middot; Family meals</div></div>
+    <div style="background:rgba(255,255,255,.2);padding:4px 10px;border-radius:12px;font-size:12px;font-weight:500;cursor:pointer" onclick="st('ingr')">Week ${S.week}</div>
+  </div>
+  <div style="font-size:21px;font-weight:500">${S.day}</div>
+  <div style="margin-top:5px"><span style="background:rgba(255,255,255,.2);padding:3px 10px;border-radius:10px;font-size:11px">${veg?'Vegetarian':'Non-vegetarian'}</span></div>`;
+  sc.appendChild(h);
+  h.querySelector('#pt').onclick=()=>document.getElementById('pi').click();
+  const body=el('div');body.style.cssText='padding:12px 0 0;background:#F0F4F2';
+  dd.s.forEach(slot=>{
+    const meal=gm(slot.tp,S.ing,S.week);
+    const card=el('div','card');card.style.marginTop='0';
+    card.innerHTML=`<div style="display:flex;gap:10px;align-items:flex-start">
+      <div class="meal-icon" style="background:${veg?'#E1F5EE':'#FDF0EA'};margin-top:2px">${ICONS[slot.n]||'&#127869;'}</div>
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;align-items:center;margin-bottom:3px">
+          <span style="font-size:12px;font-weight:500;color:#555">${slot.n}</span>
+          <span style="font-size:11px;color:#aaa;margin-left:5px">${slot.tm}</span>
+          ${slot.tp.fresh?'<span class="fresh-tag">FRESH</span>':''}
+        </div>
+        <div style="font-size:13px;color:#1B2A4A;line-height:1.45">${meal}</div>
+        <div class="note-box">
+          <div style="font-size:11px;color:#777">${slot.tp.aw}</div>
+          <div style="font-size:11px;color:#2A6132;margin-top:2px">&#128118; ${slot.tp.rf} &middot; ${slot.tp.rw}</div>
+        </div>
+      </div>
+    </div>`;
+    body.appendChild(card);
+  });
+  sc.appendChild(body);
+}
+function rPlan(sc){
+  const h=el('div','hdr hdr-pad');h.style.background='#1B2A4A';
+  h.innerHTML=`<div style="font-size:16px;font-weight:500;margin-bottom:10px">Week ${S.week} plan</div>
+    <div class="pill-row">${WD.map(d=>`<button class="dpill" style="background:${S.day===d.d?'#fff':'rgba(255,255,255,.18)'};color:${S.day===d.d?'#1B2A4A':'#fff'};border-left:3px solid ${d.t==='VEG'?'#4CAF50':'#FF7043'}" onclick="sd('${d.d}')">${d.d.slice(0,3)}</button>`).join('')}</div>`;
+  sc.appendChild(h);
+  const dd=WD.find(d=>d.d===S.day)||WD[0];
+  const body=el('div');body.style.cssText='padding:12px 0 0;background:#F0F4F2';
+  const tb=el('div');tb.style.cssText='padding:0 14px 8px';
+  tb.innerHTML=`<span style="background:${dd.t==='VEG'?'#E1F5EE':'#FDF0EA'};color:${dd.t==='VEG'?'#0D6E5A':'#8B3A1A'};padding:4px 11px;border-radius:10px;font-size:12px;font-weight:500">${dd.t==='VEG'?'Vegetarian':'Non-vegetarian'}</span>`;
+  body.appendChild(tb);
+  dd.s.forEach(slot=>{
+    const meal=gm(slot.tp,S.ing,S.week);
+    const card=el('div','card');
+    card.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <div style="display:flex;align-items:center;gap:5px">
+        <span style="font-size:13px;font-weight:500;color:#1B2A4A">${slot.n}</span>
+        ${slot.tp.fresh?'<span class="fresh-tag">FRESH</span>':''}
+      </div>
+      <span style="font-size:11px;color:#aaa">${slot.tm}</span>
+    </div>
+    <div style="font-size:13px;color:#333;line-height:1.45;margin-bottom:7px">${meal}</div>
+    <div class="note-box">
+      <div style="font-size:11px;color:#777">${slot.tp.aw}</div>
+      <div style="font-size:11px;color:#2A6132;margin-top:2px">&#128118; ${slot.tp.rf}</div>
+    </div>`;
+    body.appendChild(card);
+  });
+  sc.appendChild(body);
+}
+function rIngr(sc){
+  const h=el('div','hdr hdr-pad');h.style.background='#1B2A4A';
+  h.innerHTML=`<div style="font-size:16px;font-weight:500;margin-bottom:10px">Ingredients &amp; week</div>
+    <div style="background:rgba(255,255,255,.1);border-radius:10px;padding:10px">
+      <div style="font-size:10px;opacity:.6;margin-bottom:7px;letter-spacing:.5px;text-transform:uppercase">Current week — changes meal options</div>
+      <div class="wkrow">${[1,2,3,4].map(w=>`<button class="wbtn ${S.week===w?'on':''}" onclick="sw(${w})">W${w}</button>`).join('')}</div>
+      <div style="font-size:11px;opacity:.55;text-align:center">${['Chickpeas & chicken','Dal & fish','Tofu & tuna','Mixed & eggs'][S.week-1]}</div>
+    </div>`;
+  sc.appendChild(h);
+  const body=el('div');body.style.cssText='background:#F0F4F2;padding-top:4px';
+  IC.forEach(cat=>{
+    const ch=el('p','chdr');ch.textContent=cat.c;body.appendChild(ch);
+    const grid=el('div','ing-grid');
+    cat.i.forEach(item=>{
+      const isY=S.ing[item.k]==='Y';
+      const btn=el('button',`ibtn ${isY?'y':'n'}`);
+      btn.innerHTML=`<span>${item.l}</span><span class="${isY?'ybdg':'nbdg'}">${isY?'Y':'N'}</span>`;
+      btn.onclick=()=>ti(item.k);
+      grid.appendChild(btn);
+    });
+    body.appendChild(grid);
+  });
+  sc.appendChild(body);
+}
+function rShop(sc){
+  const total=GR.reduce((s,c)=>s+c.i.length,0);
+  const done=Object.values(S.chk).filter(Boolean).length;
+  const pct=total>0?Math.round(done/total*100):0;
+  const h=el('div','hdr hdr-pad');h.style.background='#2A6132';
+  h.innerHTML=`<div style="font-size:16px;font-weight:500">Grocery list</div>
+    <div style="font-size:12px;opacity:.8;margin-top:3px">${done} of ${total} items</div>
+    <div class="pbar-bg"><div class="pbar-fill" style="width:${pct}%"></div></div>`;
+  sc.appendChild(h);
+  const body=el('div');body.style.cssText='background:#F0F4F2;padding-top:4px';
+  GR.forEach((cat,ci)=>{
+    const ch=el('p','chdr');ch.textContent=cat.c;body.appendChild(ch);
+    const wrap=el('div');wrap.style.cssText='background:#fff;border-radius:12px;margin:0 14px 10px;padding:0 12px';
+    cat.i.forEach((item,ii)=>{
+      const key=`${ci}-${ii}`,isDone=!!S.chk[key];
+      const row=el('div','gitem');
+      row.innerHTML=`<div class="cbox ${isDone?'on':''}"></div>
+        <span style="flex:1;font-size:13px;color:${isDone?'#999':'#333'};text-decoration:${isDone?'line-through':'none'}">${item.n}</span>
+        <span style="font-size:12px;color:#888">${item.q}</span>`;
+      row.onclick=()=>tc(key);
+      wrap.appendChild(row);
+    });
+    body.appendChild(wrap);
+  });
+  const rb=el('div');rb.style.cssText='padding:0 14px 16px';
+  rb.innerHTML=`<button onclick="rc()" style="width:100%;padding:12px;border-radius:10px;border:1px solid #B85C2A;background:transparent;color:#B85C2A;font-size:13px;cursor:pointer;min-height:44px">Reset all</button>`;
+  body.appendChild(rb);
+  sc.appendChild(body);
+}
+function rInfo(sc){
+  const h=el('div','hdr hdr-pad');h.style.background='#5E1A4A';
+  h.innerHTML=`<div style="font-size:16px;font-weight:500">Daily vitamins</div>
+    <div style="font-size:12px;opacity:.75;margin-top:3px">All available at local pharmacies</div>`;
+  sc.appendChild(h);
+  const body=el('div');body.style.cssText='background:#F0F4F2;padding:12px 0';
+  SP.forEach(person=>{
+    const s=el('div');s.style.cssText='margin:0 14px 14px';
+    s.innerHTML=`<div style="font-size:14px;font-weight:500;color:${person.col};padding:8px 10px;background:${person.bg};border-radius:9px;margin-bottom:8px">${person.p}</div>`;
+    const card=el('div');card.style.cssText='background:#fff;border-radius:12px;padding:0 12px';
+    person.items.forEach(item=>{
+      const row=el('div','sitem');
+      row.innerHTML=`<div style="font-size:13px;font-weight:500;color:#1B2A4A;margin-bottom:4px">${item.n}</div>
+        <div><span class="stag" style="background:#EEF2FF;color:#3730A3">${item.d}</span><span class="stag" style="background:#F5F0FF;color:#5E1A4A">${item.t}</span><span class="stag" style="background:#F0F9F0;color:#2A6132">${item.w}</span></div>`;
+      card.appendChild(row);
+    });
+    s.appendChild(card);body.appendChild(s);
+  });
+  sc.appendChild(body);
+}
+function el(tag,cls=''){const e=document.createElement(tag);if(cls)e.className=cls;return e;}
+function st(t){S.tab=t;ls.s('tab',t);render();}
+function sd(d){S.day=d;render();}
+function sw(w){S.week=w;ls.s('week',w);render();}
+function ti(k){S.ing[k]=S.ing[k]==='Y'?'N':'Y';ls.s('ing',S.ing);render();}
+function tc(k){S.chk[k]=!S.chk[k];ls.s('chk',S.chk);render();}
+function rc(){S.chk={};ls.s('chk',{});render();}
+function compress(src,cb){const img=new Image();img.onload=()=>{const m=320,c=document.createElement('canvas');let w=img.width,h=img.height;if(w>h&&w>m){h=h*m/w;w=m;}else if(h>m){w=w*m/h;h=m;}c.width=Math.round(w);c.height=Math.round(h);c.getContext('2d').drawImage(img,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.8));};img.src=src;}
+document.getElementById('pi').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>compress(ev.target.result,p=>{S.photo=p;ls.s('photo',p);render();});r.readAsDataURL(f);};
+// Load saved state
+const saved=['tab','week','ing','photo','chk'];
+saved.forEach(k=>{const v=ls.g(k);if(v!==null){if(k==='ing')S.ing={...di,...v};else S[k]=v;}});
+if(![1,2,3,4].includes(S.week))S.week=1;
+// Generate PWA manifest dynamically
+try{const m={name:'Family Meal Planner',short_name:'Family Meals',description:'Ravi, Jayshree & Rysha — Mauritius',start_url:'.',display:'standalone',background_color:'#F0F4F2',theme_color:'#0D6E5A',orientation:'portrait-primary',icons:[{src:'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="100" fill="%230D6E5A"/><text x="50%" y="65%" dominant-baseline="middle" text-anchor="middle" font-size="280">🌿</text></svg>',sizes:'192x192 512x512',type:'image/svg+xml',purpose:'any maskable'}]};const b=new Blob([JSON.stringify(m)],{type:'application/manifest+json'});const l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL(b);document.head.appendChild(l);}catch(e){}
+render();
+</script>
+</body>
+</html>
